@@ -1,0 +1,108 @@
+/* Anagram Cascade — look: dark board, bright tiles, big readable letters. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #141a2e;
+  --panel: #1e2745;
+  --ink: #f2f5ff;
+  --muted: #9aa7c7;
+  --tile: #2c3a66;
+  --tile-fall: #f5a623;
+  --tile-word: #ffd94d;
+  --accent: #37d67a;
+  --danger: #ff5d73;
+  --line: #33406e;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  display: flex;
+  justify-content: center;
+}
+#app { width: 100%; max-width: 560px; padding: 16px 16px 32px; }
+#masthead { text-align: center; margin-bottom: 12px; }
+#masthead h1 { font-size: 34px; letter-spacing: 2px; font-weight: 800; }
+#masthead h1 span { color: var(--tile-fall); }
+.tagline { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.screen { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.hidden { display: none !important; }
+
+/* Title screen */
+#title-screen h2 { font-size: 22px; margin-bottom: 10px; }
+.rules { margin-left: 20px; line-height: 1.55; font-size: 15px; }
+.rules li { margin-bottom: 6px; }
+.controls-box { background: #16203f; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 14px 0; }
+.controls-box h3 { font-size: 15px; margin-bottom: 6px; color: var(--tile-fall); }
+.controls-box p { font-size: 14px; line-height: 1.6; color: var(--ink); }
+kbd {
+  background: #0f1530; border: 1px solid #4a5a8f; border-bottom-width: 3px;
+  border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 13px;
+}
+.twist { font-size: 14px; line-height: 1.55; color: var(--muted); margin-bottom: 16px; }
+.big-btn {
+  display: block; width: 100%; padding: 14px; font-size: 19px; font-weight: 700;
+  color: #10210f; background: var(--accent); border: none; border-radius: 10px; cursor: pointer;
+}
+.big-btn:hover { filter: brightness(1.08); }
+
+/* HUD */
+#hud {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px;
+}
+.hud-item {
+  background: #16203f; border: 1px solid var(--line); border-radius: 8px;
+  padding: 5px 6px; text-align: center;
+}
+.hud-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.hud-value { display: block; font-size: 17px; font-weight: 800; }
+.next-letter { color: var(--tile-fall); }
+
+/* Board — fixed height so the whole play screen fits in an 800px viewport */
+#board-wrap { position: relative; }
+#board {
+  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(12, 1fr); gap: 3px;
+  width: 100%; max-width: 400px; height: 470px; margin: 0 auto;
+  background: #0f1530; border: 1px solid var(--line); border-radius: 10px; padding: 5px;
+}
+.cell {
+  border-radius: 6px; background: #1a2342;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 23px; font-weight: 800; color: var(--ink);
+  text-transform: uppercase; user-select: none;
+}
+.cell.filled { background: var(--tile); border: 1px solid #42548f; }
+.cell.falling { background: var(--tile-fall); color: #241a00; border: 1px solid #ffcf5c; }
+.cell.word { background: var(--tile-word); color: #241a00; border: 1px solid #fff3b0; animation: pulse 0.45s ease-in-out infinite alternate; }
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.09); } }
+#popup {
+  position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
+  background: rgba(20, 26, 46, 0.94); border: 2px solid var(--accent); border-radius: 12px;
+  padding: 12px 22px; text-align: center; pointer-events: none; z-index: 5;
+}
+#popup .pop-word { font-size: 30px; font-weight: 800; color: var(--tile-word); letter-spacing: 3px; }
+#popup .pop-points { font-size: 17px; font-weight: 700; color: var(--accent); }
+
+/* Touch pad + sub-controls */
+#pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+#pad button {
+  padding: 13px 0; font-size: 19px; font-weight: 700; color: var(--ink);
+  background: #2c3a66; border: 1px solid #42548f; border-radius: 10px; cursor: pointer;
+}
+#pad button:active { background: var(--tile-fall); color: #241a00; }
+#sub-controls { display: flex; gap: 8px; margin-top: 10px; }
+#sub-controls button {
+  flex: 1; padding: 9px 0; font-size: 14px; color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+
+/* Game over */
+#over-screen h2 { font-size: 26px; color: var(--danger); margin-bottom: 4px; }
+.over-line { color: var(--muted); margin-bottom: 16px; }
+#final-stats div {
+  display: flex; justify-content: space-between; padding: 9px 2px;
+  border-bottom: 1px solid var(--line); font-size: 16px;
+}
+#final-stats dt { color: var(--muted); }
+#final-stats dd { font-weight: 800; }
+#again-btn { margin-top: 18px; }
