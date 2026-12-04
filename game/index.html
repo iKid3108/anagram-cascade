@@ -19,8 +19,10 @@
     <ol class="rules">
       <li><strong>Letters fall</strong> one at a time from the top of the grid.</li>
       <li><strong>Steer each letter</strong> left or right before it lands.</li>
-      <li><strong>Spell a word across any row</strong> — 3 to 7 letters, left to right — and the whole word clears.</li>
+      <li><strong>Spell a word across any row</strong> — 3 to 7 letters, left to right — and the whole word clears. Longer words pay more: 3 letters score 30, 7 letters score 130.</li>
       <li><strong>Cascades pay:</strong> letters above fall down, and every new word they form clears too, with a bigger combo.</li>
+      <li><strong>Streaks multiply:</strong> keep clearing words and your streak grows — ×2, ×3, up to ×5 on every word. Go 8 drops without a clear and it resets.</li>
+      <li><strong>Wildcards:</strong> every 5th word you clear drops a golden ★ next. A ★ counts as any letter — use it to finish a word you are one letter short of.</li>
       <li><strong>Survive:</strong> the stack rises as letters land. If it reaches the top, the game is over. The fall gets faster every level.</li>
     </ol>
     <div class="controls-box">
@@ -28,7 +30,7 @@
       <p><kbd>&#8592;</kbd><kbd>&#8594;</kbd> move &nbsp; <kbd>&#8595;</kbd> drop faster &nbsp; <kbd>Space</kbd> hard drop &nbsp; <kbd>P</kbd> pause &nbsp; <kbd>R</kbd> restart</p>
       <p>Mouse / touch: use the on-screen buttons under the grid.</p>
     </div>
-    <p class="twist">The twist: this is Tetris played with spelling. You are not matching colours — you are building words out of falling letters, and every word you finish makes room to breathe.</p>
+    <p class="twist">The twist: Tetris played with spelling. Chain clears into a streak for up to ×5, and spend your golden ★ wildcards to rescue the word you are one letter short of.</p>
     <button id="start-btn" class="big-btn">Start playing</button>
   </section>
 
@@ -37,6 +39,7 @@
     <div id="hud">
       <div class="hud-item"><span class="hud-label">Score</span><span id="hud-score" class="hud-value">0</span></div>
       <div class="hud-item"><span class="hud-label">Combo</span><span id="hud-combo" class="hud-value">&times;1</span></div>
+      <div class="hud-item"><span class="hud-label">Streak</span><span id="hud-streak" class="hud-value">&times;0</span></div>
       <div class="hud-item"><span class="hud-label">Level</span><span id="hud-level" class="hud-value">1</span></div>
       <div class="hud-item"><span class="hud-label">Words</span><span id="hud-words" class="hud-value">0</span></div>
       <div class="hud-item"><span class="hud-label">Best word</span><span id="hud-best" class="hud-value">—</span></div>
@@ -67,6 +70,7 @@
       <div><dt>Words cleared</dt><dd id="final-words">0</dd></div>
       <div><dt>Best word</dt><dd id="final-best">—</dd></div>
       <div><dt>Best combo</dt><dd id="final-combo">&times;1</dd></div>
+      <div><dt>Best streak</dt><dd id="final-streak">&times;0</dd></div>
     </dl>
     <button id="again-btn" class="big-btn">Play again</button>
   </section>

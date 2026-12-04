@@ -6,6 +6,9 @@
   --ink: #f2f5ff;
   --muted: #9aa7c7;
   --tile: #2c3a66;
+  --tile-vowel: #b3541e;
+  --tile-rare: #6d4fc2;
+  --tile-wild: #e8b90a;
   --tile-fall: #f5a623;
   --tile-word: #ffd94d;
   --accent: #37d67a;
@@ -22,40 +25,47 @@ body {
 }
 #app { width: 100%; max-width: 560px; padding: 16px 16px 32px; }
 #masthead { text-align: center; margin-bottom: 12px; }
-#masthead h1 { font-size: 34px; letter-spacing: 2px; font-weight: 800; }
-#masthead h1 span { color: var(--tile-fall); }
-.tagline { color: var(--muted); font-size: 15px; margin-top: 4px; }
-.screen { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+#masthead h1 {
+  font-size: 29px; letter-spacing: 2px; font-weight: 800;
+  background: linear-gradient(90deg, #ffd94d, #f5a623 45%, #37d67a);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+#masthead h1 span { color: var(--tile-fall); -webkit-text-fill-color: var(--tile-fall); }
+.tagline { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.screen { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; }
 .hidden { display: none !important; }
 
 /* Title screen */
-#title-screen h2 { font-size: 22px; margin-bottom: 10px; }
-.rules { margin-left: 20px; line-height: 1.55; font-size: 15px; }
-.rules li { margin-bottom: 6px; }
-.controls-box { background: #16203f; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 14px 0; }
-.controls-box h3 { font-size: 15px; margin-bottom: 6px; color: var(--tile-fall); }
-.controls-box p { font-size: 14px; line-height: 1.6; color: var(--ink); }
+#title-screen h2 { font-size: 20px; margin-bottom: 8px; }
+.rules { margin-left: 20px; line-height: 1.45; font-size: 14px; }
+.rules li { margin-bottom: 4px; }
+.controls-box { background: #16203f; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.controls-box h3 { font-size: 14px; margin-bottom: 4px; color: var(--tile-fall); }
+.controls-box p { font-size: 13px; line-height: 1.55; color: var(--ink); }
 kbd {
   background: #0f1530; border: 1px solid #4a5a8f; border-bottom-width: 3px;
   border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 13px;
 }
-.twist { font-size: 14px; line-height: 1.55; color: var(--muted); margin-bottom: 16px; }
+.twist { font-size: 13px; line-height: 1.45; color: var(--muted); margin-bottom: 12px; }
 .big-btn {
-  display: block; width: 100%; padding: 14px; font-size: 19px; font-weight: 700;
+  display: block; width: 100%; padding: 12px; font-size: 18px; font-weight: 700;
   color: #10210f; background: var(--accent); border: none; border-radius: 10px; cursor: pointer;
 }
 .big-btn:hover { filter: brightness(1.08); }
 
 /* HUD */
 #hud {
-  display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px;
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px;
 }
 .hud-item {
   background: #16203f; border: 1px solid var(--line); border-radius: 8px;
-  padding: 5px 6px; text-align: center;
+  padding: 5px 4px; text-align: center;
 }
 .hud-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .hud-value { display: block; font-size: 17px; font-weight: 800; }
+/* A live combo or streak glows and pulses so the player feels it grow. */
+.hud-value.hot { color: var(--tile-word); animation: hotpulse 0.5s ease-in-out infinite alternate; }
+@keyframes hotpulse { from { transform: scale(1); } to { transform: scale(1.18); } }
 .next-letter { color: var(--tile-fall); }
 
 /* Board — fixed height so the whole play screen fits in an 800px viewport */
@@ -72,9 +82,28 @@ kbd {
   text-transform: uppercase; user-select: none;
 }
 .cell.filled { background: var(--tile); border: 1px solid #42548f; }
+.cell.vowel { background: var(--tile-vowel); border: 1px solid #d97b3f; }
+.cell.rare { background: var(--tile-rare); border: 1px solid #9a7ff0; }
+.cell.wild {
+  background: var(--tile-wild); color: #241a00; border: 1px solid #fff3b0;
+  animation: wildglow 0.7s ease-in-out infinite alternate;
+}
+@keyframes wildglow { from { box-shadow: 0 0 2px rgba(232, 185, 10, 0.4); } to { box-shadow: 0 0 12px rgba(232, 185, 10, 0.9); } }
 .cell.falling { background: var(--tile-fall); color: #241a00; border: 1px solid #ffcf5c; }
+.cell.falling.wild { background: var(--tile-wild); border-color: #fff3b0; }
 .cell.word { background: var(--tile-word); color: #241a00; border: 1px solid #fff3b0; animation: pulse 0.45s ease-in-out infinite alternate; }
 @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.09); } }
+/* Floating "+210" that rises from a cleared word and fades. */
+.float-score {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 24px; font-weight: 800; color: var(--tile-word);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7); pointer-events: none; z-index: 6;
+  animation: floatup 1s ease-out forwards;
+}
+@keyframes floatup {
+  from { opacity: 1; margin-top: 0; }
+  to { opacity: 0; margin-top: -46px; }
+}
 #popup {
   position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
   background: rgba(20, 26, 46, 0.94); border: 2px solid var(--accent); border-radius: 12px;

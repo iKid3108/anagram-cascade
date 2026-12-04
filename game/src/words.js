@@ -1,11 +1,14 @@
 // words.js — the dictionary and the word-finder for Anagram Cascade.
 // A row "spells" a word when a run of touching letters in it contains a
 // dictionary word as a contiguous substring. The longest word in a run wins.
+// A ★ WILDCARD tile counts as any letter when a word is spelled.
 
 export const MIN_WORD = 3;
 export const MAX_WORD = 7;
+export const WILDCARD = '★';
 
 let dictionary = null;
+let byLength = null;
 
 /** Load the bundled word list (a local file — the game never fetches). */
 export async function loadDictionary() {
@@ -13,6 +16,12 @@ export async function loadDictionary() {
   const res = await fetch('data/words.json');
   const list = await res.json();
   dictionary = new Set(list.map((w) => String(w).toUpperCase()));
+  byLength = new Map();
+  for (const w of dictionary) {
+    const len = w.length;
+    if (!byLength.has(len)) byLength.set(len, []);
+    byLength.get(len).push(w);
+  }
   return dictionary;
 }
 
@@ -50,8 +59,28 @@ function longestWordIn(run) {
   for (let len = Math.min(MAX_WORD, run.length); len >= MIN_WORD; len--) {
     for (let start = 0; start + len <= run.length; start++) {
       const slice = run.slice(start, start + len);
-      if (isWord(slice)) return { word: slice, start };
+      const match = matchSlice(slice);
+      if (match) return { word: match, start };
     }
+  }
+  return null;
+}
+
+/**
+ * The dictionary word a slice of the board spells, or null. A slice with no
+ * ★ is a plain Set lookup; a slice with ★ tries every dictionary word of
+ * the same length, letting ★ stand for any letter. Returns the real word
+ * (so the popup and the best-word HUD show what was spelled).
+ */
+function matchSlice(slice) {
+  if (dictionary.has(slice)) return slice;
+  if (!slice.includes(WILDCARD)) return null;
+  const candidates = byLength.get(slice.length) || [];
+  outer: for (const word of candidates) {
+    for (let i = 0; i < slice.length; i++) {
+      if (slice[i] !== WILDCARD && slice[i] !== word[i]) continue outer;
+    }
+    return word;
   }
   return null;
 }

@@ -4,8 +4,8 @@
 // and may spell more words (a cascade). The stack rising to the top ends
 // the game. No network, no login, no model calls — everything is local.
 
-import { loadDictionary, findWords, drawLetter } from './words.js';
-import { COLS, ROWS, buildBoard, paint, paintHud, showPopup, hidePopup, showScreen, paintFinal } from './render.js';
+import { loadDictionary, findWords, drawLetter, WILDCARD } from './words.js';
+import { COLS, ROWS, buildBoard, paint, paintHud, showPopup, hidePopup, showScreen, paintFinal, showFloatScore } from './render.js';
 import { bindInput } from './input.js';
 
 const SPAWN_COL = 3;
@@ -13,6 +13,11 @@ const BASE_INTERVAL_MS = 900;
 const LEVEL_STEP_MS = 40;
 const MIN_INTERVAL_MS = 250;
 const WORDS_PER_LEVEL = 5;
+const WORDS_PER_WILDCARD = 5;
+const MAX_STREAK_MULT = 5;
+// Longest word is 7 letters, so a word can take at most 7 building drops.
+// Allow one drop of slack: 8 drops without a clear ends the streak.
+const STREAK_WINDOW = 8;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -24,6 +29,14 @@ function dropIntervalMs(level) {
   return Math.max(MIN_INTERVAL_MS, BASE_INTERVAL_MS - LEVEL_STEP_MS * (level - 1));
 }
 
+/**
+ * Points for one word. Longer words pay progressively more (3 letters 30,
+ * 7 letters 130), then the cascade depth and the streak multiplier apply.
+ */
+function wordPoints(length, depth, mult) {
+  return (length * 10 + (length - 3) * 15) * depth * mult;
+}
+
 const game = {
   screen: 'title', // 'title' | 'playing' | 'paused' | 'over'
   grid: emptyGrid(),
@@ -32,6 +45,16 @@ const game = {
   score: 0,
   combo: 1,
   bestCombo: 1,
+  // Streak: consecutive words cleared. Building a word takes several
+  // drops, so a non-clearing drop does not break it on its own — but go
+  // STREAK_WINDOW drops without clearing a word and the streak resets.
+  // The multiplier is the streak itself, capped at ×5.
+  streak: 0,
+  bestStreak: 0,
+  dropsSinceClear: 0,
+  // Wildcard: every 5th cleared word makes the next falling letter a ★.
+  wordsSinceWildcard: 0,
+  wildPending: false,
   wordsCleared: 0,
   bestWord: '',
   level: 1,
@@ -45,6 +68,11 @@ function resetGame() {
   game.score = 0;
   game.combo = 1;
   game.bestCombo = 1;
+  game.streak = 0;
+  game.bestStreak = 0;
+  game.dropsSinceClear = 0;
+  game.wordsSinceWildcard = 0;
+  game.wildPending = false;
   game.wordsCleared = 0;
   game.bestWord = '';
   game.level = 1;
@@ -61,6 +89,11 @@ function spawnFalling() {
   if (game.grid[0][SPAWN_COL] !== null) {
     endGame();
     return;
+  }
+  // A pending wildcard replaces the next letter to fall.
+  if (game.wildPending) {
+    game.nextLetter = WILDCARD;
+    game.wildPending = false;
   }
   game.falling = { row: 0, col: SPAWN_COL, letter: game.nextLetter };
   game.nextLetter = drawLetter();
@@ -83,12 +116,20 @@ function landFalling() {
 async function resolveBoard() {
   game.resolving = true;
   let depth = 0;
+  let clearedThisDrop = false;
   for (;;) {
     const words = findWords(game.grid);
     if (words.length === 0) break;
     depth++;
+    clearedThisDrop = true;
     game.combo = depth;
     if (depth > game.bestCombo) game.bestCombo = depth;
+    // The streak counts this drop once, on its first clear.
+    if (depth === 1) {
+      game.streak++;
+      if (game.streak > game.bestStreak) game.bestStreak = game.streak;
+    }
+    const mult = Math.min(game.streak, MAX_STREAK_MULT);
     // Flash the words, then clear them.
     const flashCells = [];
     for (const w of words) {
@@ -96,12 +137,19 @@ async function resolveBoard() {
     }
     paint(game.grid, null, flashCells);
     const best = words.reduce((a, b) => (b.length > a.length ? b : a), words[0]);
-    const points = words.reduce((sum, w) => sum + w.length * 10 * depth, 0);
+    const points = words.reduce((sum, w) => sum + wordPoints(w.length, depth, mult), 0);
     game.score += points;
     game.wordsCleared += words.length;
     if (best.length > game.bestWord.length) game.bestWord = best.word;
     game.level = Math.floor(game.wordsCleared / WORDS_PER_LEVEL) + 1;
-    showPopup(best.word, points, depth);
+    // Every 5th cleared word earns a wildcard for the next drop.
+    game.wordsSinceWildcard += words.length;
+    if (game.wordsSinceWildcard >= WORDS_PER_WILDCARD) {
+      game.wordsSinceWildcard -= WORDS_PER_WILDCARD;
+      game.wildPending = true;
+    }
+    showPopup(best.word, points, depth, mult);
+    showFloatScore(best.row, points);
     paintHud(game);
     await sleep(550);
     for (const w of words) {
@@ -110,6 +158,14 @@ async function resolveBoard() {
     collapseColumns();
     paint(game.grid, null);
     await sleep(120);
+  }
+  // A clear refreshes the window; a drop that cleared nothing only counts
+  // against the streak once the window runs out.
+  if (!clearedThisDrop) {
+    game.dropsSinceClear++;
+    if (game.dropsSinceClear >= STREAK_WINDOW) game.streak = 0;
+  } else {
+    game.dropsSinceClear = 0;
   }
   game.combo = 1;
   game.resolving = false;
@@ -220,10 +276,14 @@ function demoPlaying() {
   put(11, 'CASCADE');
   put(10, 'PUZZLE');
   g[9][2] = 'T'; g[8][3] = 'R'; g[9][5] = 'E'; g[8][1] = 'A';
+  // A wildcard tile waiting on the board, one drop from a word.
+  g[9][0] = '★';
   game.grid = g;
   game.score = 1240;
   game.combo = 3;
   game.bestCombo = 3;
+  game.streak = 3;
+  game.bestStreak = 4;
   game.wordsCleared = 18;
   game.bestWord = 'PUZZLE';
   game.level = 4;
@@ -234,7 +294,8 @@ function demoPlaying() {
   const flash = [];
   for (let c = 0; c < 7; c++) flash.push({ row: 11, col: c });
   paint(g, { row: 5, col: 3, letter: 'E' }, flash);
-  showPopup('CASCADE', 210, 3, true);
+  showPopup('CASCADE', 210, 3, 3, true);
+  showFloatScore(11, 210);
 }
 
 function demoGameOver() {
@@ -246,6 +307,7 @@ function demoGameOver() {
   game.wordsCleared = 18;
   game.bestWord = 'CASCADE';
   game.bestCombo = 3;
+  game.bestStreak = 4;
   paint(g, null);
   paintFinal(game);
   showScreen('over');
